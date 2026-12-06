@@ -1,6 +1,8 @@
 {
   "name": "Bloom",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "remoteUser": "node",
+  "updateRemoteUserUID": false,
   "forwardPorts": [3000],
   "portsAttributes": {
     "3000": {

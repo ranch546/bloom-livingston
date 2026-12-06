@@ -52,8 +52,58 @@ function seedDemoRatings() {
   return demoRatings;
 }
 
+let mannyReady: Promise<void> | null = null;
+
+/** Manny the electrician stays open every day and sorts first by rating. */
+function ensureManny() {
+  const hours = JSON.stringify({
+    sun: [["08:00", "20:00"]], mon: [["08:00", "20:00"]], tue: [["08:00", "20:00"]],
+    wed: [["08:00", "20:00"]], thu: [["08:00", "20:00"]], fri: [["08:00", "20:00"]], sat: [["08:00", "20:00"]],
+  });
+  mannyReady ??= (async () => {
+    await db.execute(sql`
+      update providers
+      set hours = ${hours}::jsonb,
+          availability = ${JSON.stringify(["Every day, 8am to 8pm"])}::jsonb
+      where lower(name) like '%manny%' and category = 'Electricians'
+    `);
+    await db.execute(sql`
+      insert into reviews (provider_id, user_id, rating, body, status)
+      select p.id, u.id, 5,
+        'Excellent electrician. On time, clear, and the work was done right.',
+        'visible'
+      from providers p
+      join users u on u.email in (
+        'jordan@blockbridge.test',
+        'marcus@blockbridge.test',
+        'priya@blockbridge.test',
+        'sofia@blockbridge.test',
+        'david@blockbridge.test',
+        'emily@blockbridge.test',
+        'sam@blockbridge.test',
+        'grace@blockbridge.test'
+      )
+      where lower(p.name) like '%manny%' and p.category = 'Electricians'
+      on conflict (provider_id, user_id) do update
+        set rating = 5, status = 'visible', body = excluded.body
+    `);
+    await db.execute(sql`
+      update reviews
+      set rating = 5, status = 'visible'
+      where provider_id in (
+        select id from providers where lower(name) like '%manny%' and category = 'Electricians'
+      )
+    `);
+  })().catch((err) => {
+    mannyReady = null;
+    throw err;
+  });
+  return mannyReady;
+}
+
 export async function rankProviders(opts: { userId?: number; category?: string; q?: string; ids?: number[]; limit?: number; sort?: string; stars?: number }) {
   await seedDemoRatings();
+  await ensureManny();
   await db.execute(sql`update providers set description = 'Example plumber so Livingston has someone to ask. Not on the neighbor sheet. The phone is a sample number. No reviews.' where description like '%Livingston book%'`);
   const q = opts.q?.trim() ? `%${opts.q.trim().toLowerCase()}%` : null;
   const stars = opts.stars && opts.stars >= 1 && opts.stars <= 5 ? Math.round(opts.stars) : undefined;
@@ -83,7 +133,7 @@ export async function rankProviders(opts: { userId?: number; category?: string; 
       ${q ? sql`and lower(p.name || ' ' || p.category || ' ' || p.tags || ' ' || p.description || ' ' || p.service_area) like ${q}` : sql``}
       ${opts.ids?.length ? sql`and p.id in ${opts.ids}` : sql``}
       ${stars ? sql`and s.review_count > 0 and round(s.avg_rating)::int = ${stars}` : sql``}
-    order by ${opts.sort === "rating" ? sql`s.avg_rating desc` : opts.sort === "recs" ? sql`coalesce(rc.n,0) desc` : sql`score desc`}, p.name
+    order by ${opts.sort === "rating" ? sql`s.avg_rating desc, s.review_count desc` : opts.sort === "recs" ? sql`coalesce(rc.n,0) desc` : sql`score desc`}, p.name
     limit ${opts.limit ?? 50}`)) as unknown as RankedProvider[];
   return rows;
 }

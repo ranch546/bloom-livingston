@@ -13,7 +13,7 @@ type NavUser = { id: number; name: string; avatarUrl: string | null; role: strin
 const sections = [
   { href: "/", label: "Home Garden", short: "Garden", hint: "The main screen.", icon: Home, match: (p: string) => p === "/" },
   { href: "/biz", label: "Bloom Biz", short: "Biz", hint: "How a neighbor’s work started, and a way to appreciate the idea.", icon: Building2, match: (p: string) => p.startsWith("/biz") },
-  { href: "/record", label: "Sunflower Buzz", short: "Sunflower", hint: "Township facts, help numbers, and neighbor good news.", icon: Sun, match: (p: string) => p.startsWith("/record") },
+  { href: "/record", label: "Sunflower Buzz", short: "Sunflower", hint: "Gaicom, then the Livingston events that follow, and neighbor good news.", icon: Sun, match: (p: string) => p.startsWith("/record") },
   { href: "/daisy", label: "Daisy Deal", short: "Daisy", hint: "Market for ideas neighbors with disabilities want to sell or promote. A block, never a street.", icon: Flower2, match: (p: string) => p.startsWith("/daisy") },
   { href: "/helper/providers", label: "Rosy Reviews", short: "Rosy", hint: "The neighbor service sheet. Filter demo ratings from 1 to 5.", icon: Store, match: (p: string) => p.startsWith("/helper/providers") || p.startsWith("/helper/saved") },
   { href: "/kindbloom", label: "Cosmos Bloom", short: "Cosmos", hint: "Ask for a hand or offer one. No house numbers.", icon: HandHeart, match: (p: string) => p.startsWith("/kindbloom") || p.startsWith("/community/volunteer") },

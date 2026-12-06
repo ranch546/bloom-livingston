@@ -98,7 +98,7 @@ function ReplyBody({ m, prov, canManage }: { m: M; prov: Map<number, ChatProvide
       {m.intent === "add" && m.draft && <AddProvider draft={m.draft} />}
       {cards.length > 0 && (
         <div className="grid gap-3">
-          {cards.map((p) => <ProviderResult key={p.id} p={p} canManage={canManage} intent={m.intent} draft={m.draft} />)}
+          {cards.map((p) => <ProviderResult key={p.id} p={p} canManage={canManage} intent={m.intent} draft={m.draft} booked={text.startsWith("Confirmed booking")} />)}
         </div>
       )}
       {text && <div className="whitespace-pre-line rounded-2xl rounded-bl-md bg-mist px-4 py-3 text-[15px] leading-relaxed">{text}</div>}
@@ -106,7 +106,7 @@ function ReplyBody({ m, prov, canManage }: { m: M; prov: Map<number, ChatProvide
   );
 }
 
-function ProviderResult({ p, canManage, intent, draft }: { p: ChatProvider; canManage?: boolean; intent?: ChatIntent; draft?: ChatDraft | null }) {
+function ProviderResult({ p, canManage, intent, draft, booked }: { p: ChatProvider; canManage?: boolean; intent?: ChatIntent; draft?: ChatDraft | null; booked?: boolean }) {
   const slots = p.openSlots ?? [];
   const [note, setNote] = useState("Hi, this is a neighbor on Bloom. I would like this time.");
   const [slot, setSlot] = useState(slots[0]?.key ?? "");
@@ -134,7 +134,8 @@ function ProviderResult({ p, canManage, intent, draft }: { p: ChatProvider; canM
         )) : <p className="muted text-sm">No written reviews yet.</p>}
       </div>
       {intent === "rate" && <RatePanel providerId={p.id} suggested={draft?.rating || 0} note={draft?.body || ""} saved={(draft?.rating ?? 0) > 0} />}
-      {intent !== "rate" && <div className="mt-4 space-y-2 border-t border-charcoal/10 pt-3">
+      {booked && <p className="mt-4 border-t border-charcoal/10 pt-3 text-sm font-semibold">Confirmed booking. Nothing else to click.</p>}
+      {intent !== "rate" && !booked && <div className="mt-4 space-y-2 border-t border-charcoal/10 pt-3">
         <p className="text-sm font-semibold">Open on their calendar</p>
         {slots.length ? (
           <ActionForm action={requestAppointment} className="space-y-2">

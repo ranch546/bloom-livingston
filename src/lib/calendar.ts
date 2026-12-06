@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { openSlots, parseHours, type OpenSlot } from "./hours";
 
-export async function withOpenSlots<T extends { id: number; hours?: unknown }>(rows: T[]) {
+export async function withOpenSlots<T extends { id: number; hours?: unknown }>(rows: T[], opts?: { limit?: number }) {
   const ids = rows.map((r) => r.id);
   const takenRows = ids.length
     ? (await db.execute(sql`select provider_id "providerId", requested_slot slot from appointments where status in ('requested','confirmed') and provider_id in ${ids} and requested_slot is not null`)) as unknown as { providerId: number; slot: string }[]
@@ -17,6 +17,6 @@ export async function withOpenSlots<T extends { id: number; hours?: unknown }>(r
   }
   return rows.map((row) => ({
     ...row,
-    openSlots: openSlots(parseHours(row.hours), taken.get(row.id) ?? new Set()).slice(0, 16) as OpenSlot[],
+    openSlots: openSlots(parseHours(row.hours), taken.get(row.id) ?? new Set()).slice(0, opts?.limit ?? 36) as OpenSlot[],
   }));
 }

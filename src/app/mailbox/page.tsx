@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { desc, eq } from "drizzle-orm";
 import { Mail } from "lucide-react";
 import { db, schema } from "@/db";
@@ -7,19 +8,28 @@ import { timeAgo } from "@/lib/format";
 
 export const metadata = { title: "Mailbox" };
 
-function Letter({ body }: { body: string }) {
+function here(url: string, origin: string) {
+  try {
+    const u = new URL(url);
+    if (u.hostname === "localhost" || u.hostname === "127.0.0.1") return `${origin}${u.pathname}${u.search}`;
+  } catch { /* keep the original letter link */ }
+  return url;
+}
+
+function Letter({ body, origin }: { body: string; origin: string }) {
   const parts = body.split(/(https?:\/\/[^\s]+)/g);
   return (
     <div className="mt-3 space-y-3 text-base leading-relaxed">
       {parts.map((part, i) => {
         if (!part.startsWith("http")) return <p key={i} className="whitespace-pre-wrap">{part}</p>;
-        const confirm = part.includes("/verify/");
-        const reset = part.includes("/reset/");
+        const href = here(part, origin);
+        const confirm = href.includes("/verify/");
+        const reset = href.includes("/reset/");
         const label = confirm ? "Confirm this email" : reset ? "Reset password" : "Open link";
         return (
           <p key={i}>
-            <a href={part} className="btn-primary">{label}</a>
-            <span className="mt-2 block break-all text-sm text-charcoal/70">{part}</span>
+            <a href={href} className="btn-primary">{label}</a>
+            <span className="mt-2 block break-all text-sm text-charcoal/70">{href}</span>
           </p>
         );
       })}
@@ -29,6 +39,10 @@ function Letter({ body }: { body: string }) {
 
 export default async function Page() {
   const me = await requireUser();
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
+  const proto = (h.get("x-forwarded-proto") ?? "").split(",")[0].trim() || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  const origin = host ? `${proto}://${host}` : "https://able-kinda-nam-civic.trycloudflare.com";
   const rows = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, me.email)).orderBy(desc(schema.emailOutbox.id)).limit(40);
   return (
     <div className="space-y-6">
@@ -47,7 +61,7 @@ export default async function Page() {
             <span className="chip bg-forest-light text-forest">{e.deliveredVia === "resend" ? "Also sent by email" : "In this mailbox"}</span>
             <span className="muted text-sm">{timeAgo(e.createdAt)}</span>
           </div>
-          <Letter body={e.body} />
+          <Letter body={e.body} origin={origin} />
         </article>
       )) : (
         <div className="card p-8">

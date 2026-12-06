@@ -29,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   ]);
   const lists = (await db.selectDistinct({ l: schema.savedContacts.listName }).from(schema.savedContacts).where(eq(schema.savedContacts.userId, me.id))).map((x) => x.l);
   const recommenders = (await db.execute(sql`select u.name from recommendations r join users u on u.id=r.user_id where r.provider_id=${id} and (u.privacy->>'showActivity')::boolean order by r.created_at desc limit 3`)) as unknown as { name: string }[];
-  const open = (await withOpenSlots([{ id: p.id, hours: p.hours }]))[0]?.openSlots ?? [];
+  const open = (await withOpenSlots([{ id: p.id, hours: p.hours }], { limit: 84 }))[0]?.openSlots ?? [];
   const dist = [5, 4, 3, 2, 1].map((s) => ({ s, n: revs.filter((r) => r.rating === s).length }));
 
   return (

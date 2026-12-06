@@ -41,6 +41,20 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
+function hourSlices(start: string, end: string): [string, string][] {
+  const toMin = (s: string) => {
+    const [h, m] = s.split(":").map(Number);
+    return h * 60 + (m || 0);
+  };
+  const fromMin = (n: number) => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+  const a = toMin(start);
+  const b = toMin(end);
+  const out: [string, string][] = [];
+  for (let t = a; t + 60 <= b; t += 60) out.push([fromMin(t), fromMin(t + 60)]);
+  if (!out.length && a < b) out.push([start, end]);
+  return out;
+}
+
 function clock(hhmm: string) {
   const [hRaw, mRaw] = hhmm.split(":");
   const h = Number(hRaw);
@@ -67,15 +81,17 @@ export function openSlots(hours: WorkingHours, taken: Set<string>, from = new Da
     d.setHours(12, 0, 0, 0);
     d.setDate(d.getDate() + i);
     const ymd = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    for (const [start, end] of hours[DAY_KEYS[d.getDay()]] ?? []) {
-      if (i === 0) {
-        const [h, m] = start.split(":").map(Number);
-        const now = new Date();
-        if (h < now.getHours() || (h === now.getHours() && m <= now.getMinutes())) continue;
+    for (const [blockStart, blockEnd] of hours[DAY_KEYS[d.getDay()]] ?? []) {
+      for (const [start, end] of hourSlices(blockStart, blockEnd)) {
+        if (i === 0) {
+          const [h, m] = start.split(":").map(Number);
+          const now = new Date();
+          if (h < now.getHours() || (h === now.getHours() && m <= now.getMinutes())) continue;
+        }
+        const key = `${ymd}|${start}|${end}`;
+        if (taken.has(key)) continue;
+        slots.push({ key, label: labelFor(key) });
       }
-      const key = `${ymd}|${start}|${end}`;
-      if (taken.has(key)) continue;
-      slots.push({ key, label: labelFor(key) });
     }
   }
   return slots;
@@ -107,5 +123,5 @@ export function guessSlot(message: string, slots: OpenSlot[]): OpenSlot | null {
     if (want && start !== want && !start.startsWith(want.slice(0, 2))) return false;
     return true;
   });
-  return hits.length === 1 ? hits[0] : null;
+  return hits[0] ?? null;
 }

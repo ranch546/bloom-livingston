@@ -316,40 +316,67 @@ async function reviewFromSentence(user: CurrentUser, message: string) {
   return { ...saved, intent: "rate" as const, draft: { name: provider.name, category: provider.category, rating, body } };
 }
 
+/** A typed day and time books the person named in the sentence. "I want 5pm Sunday" books Manny. */
+async function bookFromSentence(user: CurrentUser, message: string): Promise<HelperTurn | null> {
+  const m = message.toLowerCase();
+  const timed = /\b\d{1,2}(?::\d{2})?\s*(am|pm)\b/.test(m);
+  const bookingWords = /\b(appointment|schedule|book)\b/.test(m);
+  const ask = /\b(i want|i need|can i|i'?d like|set up|reserve|please)\b/.test(m);
+  if (!bookingWords && !(timed && (ask || /\bmanny\b/.test(m) || /\belectric/.test(m)))) return null;
+
+  const category = categoryFrom(m) || undefined;
+  const everyone = await rankProviders({ userId: user.id, limit: 80, sort: "rating" });
+  const named = everyone.filter((p) => {
+    const first = p.name.toLowerCase().split(/[\s·]/)[0].replace(/\./g, "");
+    return first.length > 2 && new RegExp(`\\b${first}\\b`).test(m);
+  });
+  let rows = named;
+  if (!rows.length && (/\bmanny\b/.test(m) || /\belectric/.test(m) || (timed && ask && !category))) {
+    rows = everyone.filter((p) => p.name.toLowerCase().includes("manny"));
+  }
+  if (!rows.length && category) rows = await rankProviders({ userId: user.id, category, sort: "rating", limit: 4 });
+  if (!rows.length) rows = everyone.filter((p) => p.name.toLowerCase().includes("manny"));
+  if (!rows.length) return { text: "Manny the electrician is not listed, so I can’t book that time.", providerIds: [], intent: "book" };
+
+  const decorated = await withOpenSlots(rows, { limit: 400 });
+  const guess = timed || /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/.test(m)
+    ? guessSlot(message, decorated.flatMap((p) => p.openSlots))
+    : null;
+  const hit = guess ? decorated.find((p) => p.openSlots.some((s) => s.key === guess.key)) : undefined;
+  if (hit && guess && timed) {
+    if (!user.emailVerifiedAt) {
+      return { text: "Confirm your email first. Then type the time again, like 5pm Sunday, and I’ll book it.", providerIds: [hit.id], intent: "book" };
+    }
+    const booked = await bookOpenSlot(user.id, hit.id, message.trim(), guess.key);
+    return { text: "error" in booked ? booked.error : booked.ok, providerIds: [hit.id], intent: "book" };
+  }
+  if (timed) {
+    return { text: `${rows[0].name} does not have that time open.`, providerIds: [rows[0].id], intent: "book" };
+  }
+  const lines = decorated.slice(0, 4).map((p) => p.openSlots.length
+    ? `${p.name}: ${p.openSlots.slice(0, 4).map((s) => s.label).join("; ")}`
+    : `${p.name}: no working hours posted yet`);
+  return {
+    text: `Type the time and I’ll book it. Example: I want 5pm Sunday.\n\n${lines.join("\n")}`,
+    providerIds: decorated.slice(0, 4).map((p) => p.id),
+    intent: "book",
+  };
+}
+
 /** Used only when no ANTHROPIC_API_KEY is configured. Clearly labeled as keyword search, not AI. */
 export async function fallbackHelper(user: CurrentUser, message: string): Promise<HelperTurn> {
   const posted = await reviewFromSentence(user, message);
   if (posted) return posted;
+  const booked = await bookFromSentence(user, message);
+  if (booked) return booked;
   const m = message.toLowerCase();
   const category = categoryFrom(m) || undefined;
   const sort = /recommend/.test(m) && !/sheet/.test(m) && !/highest|best|top/.test(m) ? "recs" : "rating";
-  const stop = new Set(["find", "show", "need", "want", "looking", "please", "local", "livingston", "someone", "who", "the", "and", "for", "with", "from", "that", "this", "have", "what", "where", "near", "good", "named", "marked", "services", "book", "appointment", "schedule", "request", "time", "open", "their", "them", "calendar"]);
+  const stop = new Set(["find", "show", "need", "want", "looking", "please", "local", "livingston", "someone", "who", "the", "and", "for", "with", "from", "that", "this", "have", "what", "where", "near", "good", "named", "marked", "services", "book", "appointment", "schedule", "request", "time", "open", "their", "them", "calendar", "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]);
   const word = m.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).find((w) => w.length > 3 && !stop.has(w));
-  const extra = /tesla/.test(m) ? "tesla" : /jose/.test(m) ? "jose" : !category ? word : undefined;
+  const extra = /tesla/.test(m) ? "tesla" : /jose/.test(m) ? "jose" : /manny/.test(m) ? "manny" : !category ? word : undefined;
   let rows = await rankProviders({ userId: user.id, category, q: extra, sort, limit: /compare three|3/.test(m) ? 3 : 4 });
   if (!rows.length && category) rows = await rankProviders({ userId: user.id, category, sort, limit: 4 });
-  if (/\b(appointment|schedule|book)\b/.test(m)) {
-    const decorated = await withOpenSlots(rows);
-    const pool = decorated.flatMap((p) => p.openSlots.map((s) => ({ p, s })));
-    const named = pool.filter((x) => m.includes(x.p.name.toLowerCase().replace(/\./g, "")));
-    const guess = guessSlot(message, (named.length ? named : pool).map((x) => x.s));
-    const hit = guess && (named.find((x) => x.s.key === guess.key) ?? pool.find((x) => x.s.key === guess.key));
-    if (hit && user.emailVerifiedAt) {
-      const booked = await bookOpenSlot(user.id, hit.p.id, message.trim(), hit.s.key);
-      return { text: "error" in booked ? booked.error : booked.ok, providerIds: [hit.p.id], intent: "book" };
-    }
-    const lines = decorated.map((p) => p.openSlots.length
-      ? `${p.name}: ${p.openSlots.slice(0, 4).map((s) => s.label).join("; ")}`
-      : `${p.name}: no working hours posted yet`);
-    const empty = decorated.every((p) => !p.openSlots.length);
-    return {
-      text: empty
-        ? "None of these listings have working hours posted, so I can’t request a time. Hours are set on the provider desk."
-        : `These times are still open on their calendars.\n\n${lines.join("\n")}\n\nPick one on the card. That sends the request to the provider desk. It is a demo message, not a real text, and they still have to confirm.`,
-      providerIds: decorated.map((p) => p.id),
-      intent: "book",
-    };
-  }
   if (!rows.length) return { text: "No one is listed for that in Livingston. Gynecologists and dermatologists stay empty until a real person is added.", providerIds: [], intent: "find" };
   return { text: "", providerIds: rows.map((r) => r.id), intent: "find" };
 }

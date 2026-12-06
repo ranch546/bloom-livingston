@@ -22,7 +22,14 @@ async function limited(key: string, max = 8, windowMs = 15 * 60_000) {
   a.n++; return a.n > max;
 }
 const hash = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
-const appUrl = () => process.env.APP_URL ?? "http://localhost:3000";
+async function appUrl() {
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
+  const forwarded = (h.get("x-forwarded-proto") ?? "").split(",")[0].trim();
+  const proto = forwarded || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  if (host) return `${proto}://${host}`;
+  return process.env.APP_URL ?? "http://localhost:3000";
+}
 
 const passwordRule = z.string().min(10, "Use at least 10 characters.").regex(/[A-Za-z]/, "Include a letter.").regex(/[0-9]/, "Include a number.");
 
@@ -33,7 +40,8 @@ async function issueToken(userId: number, type: "verify" | "reset") {
 }
 async function sendVerification(u: { id: number; email: string; name: string }) {
   const t = await issueToken(u.id, "verify");
-  return sendEmail(u.email, "Verify your Bloom email", `Hi ${u.name},\n\nConfirm your email to finish joining Bloom in ${TOWN.name}:\n${appUrl()}/verify/${t}\n\nThis link expires in 48 hours.`);
+  const base = await appUrl();
+  return sendEmail(u.email, "Verify your Bloom email", `Hi ${u.name},\n\nConfirm your email to finish joining Bloom in ${TOWN.name}:\n${base}/verify/${t}\n\nThis link expires in 48 hours.`);
 }
 
 export async function register(_: FormState, fd: FormData): Promise<FormState> {
@@ -97,7 +105,8 @@ export async function forgotPassword(_: FormState, fd: FormData): Promise<FormSt
   const u = await db.query.users.findFirst({ where: eq(users.email, email) });
   if (u) {
     const t = await issueToken(u.id, "reset");
-    await sendEmail(u.email, "Reset your Bloom password", `Hi ${u.name},\n\nReset your password here (valid for 1 hour):\n${appUrl()}/reset/${t}\n\nIf you didn’t ask for this, you can ignore this email.`);
+    const base = await appUrl();
+    await sendEmail(u.email, "Reset your Bloom password", `Hi ${u.name},\n\nReset your password here (valid for 1 hour):\n${base}/reset/${t}\n\nIf you didn’t ask for this, you can ignore this email.`);
   }
   return { ok: "If that email has an account, a reset letter is in that Bloom mailbox. It expires in 1 hour. It is also sent by email when delivery is connected." };
 }

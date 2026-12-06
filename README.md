@@ -1,3 +1,11 @@
+# Bloom
+
+The running website, the same one as on this computer: https://able-kinda-nam-civic.trycloudflare.com
+
+Sign in with `jordan@blockbridge.test` or `admin@blockbridge.test`. Password: `blockbridge123`.
+
+That link stays up while this computer and the app stay on.
+
 # BlockBridge
 
 A neighborhood community platform: feed, messaging, polls, events, volunteering, a transparent Community Fund, an AI helper for local services, achievements, notifications, and an admin control center.

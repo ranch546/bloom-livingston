@@ -1,0 +1,17 @@
+export const PETALS = [
+  { href: "/", name: "Home Garden", flower: "Home", line: "The main screen", blurb: "Announcements, events, posts, and the fund. The Home Garden tab brings you back here." },
+  { href: "/helper", name: "AskIris", flower: "Concierge", line: "Bloom Agent", blurb: "Find a provider, book a time, write a review. Answers come from the directory." },
+  { href: "/projects", name: "BloomFund", flower: "Fund", line: "Money you can audit", blurb: "Every confirmed dollar and every receipt stays on the record." },
+  { href: "/ideabloom", name: "IdeaBloom", flower: "Ideas", line: "A proposal, not a rant", blurb: "Ideas become projects a person approves. Polls stay civil." },
+  { href: "/petalquest", name: "PetalQuest", flower: "Gems", line: "Public places only", blurb: "Town Hall, the library, the Oval, Riker Hill. No driveways." },
+  { href: "/bloommap", name: "BloomMap", flower: "Map", line: "A schematic of public spots", blurb: "Pins are civic places. Resident homes are not on the map." },
+  { href: "/messages", name: "PetalTalk", flower: "Messages", line: "One neighbor at a time", blurb: "Messages are moderated. You can block, mute, and report." },
+  { href: "/freshroots", name: "FreshRoots", flower: "Welcome", line: "New to the block", blurb: "Where to start in Livingston without introducing your street." },
+  { href: "/community/events", name: "BloomFest", flower: "Events", line: "Show up in person", blurb: "Gatherings at public places, with RSVPs that actually count." },
+  { href: "/profile/achievements", name: "FullBloom", flower: "Passport", line: "Participation, not clout", blurb: "Badges come from showing up. Money never buys one." },
+  { href: "/lifeline", name: "Lifeline", flower: "Safety", line: "Who to call", blurb: "Emergencies go to 911. This page does not track where you are." },
+  { href: "/provider", name: "Your listing", flower: "Provider", line: "Offer a service", blurb: "The listing form also sits beside Contrast and your profile." },
+  { href: "/faq", name: "FAQ", flower: "Questions", line: "Short answers", blurb: "What Bloom is, what stays private, and where the settings live." },
+  { href: "/standards", name: "Standards", flower: "Rules", line: "What Iris holds", blurb: "Unfriendly notes are held. A person can appeal." },
+  { href: "/community", name: "The feed", flower: "Posts", line: "Announcements and posts", blurb: "The longer scroll, when the home lanes are not enough." },
+] as const;

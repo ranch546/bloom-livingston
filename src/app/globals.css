@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest: #B83B6B;
+  --color-forest-dark: #8F2E56;
+  --color-forest-light: #F6E4EA;
+  --color-rose: #D0A198;
+  --color-rose-deep: #A27E77;
+  --color-petal: #B83B6B;
+  --color-leaf: #4E7A45;
+  --color-beige: #F3E6D4;
+  --color-sand: #E8D4BE;
+  --color-charcoal: #1C2433;
+  --color-mist: #E5D8C6;
+  --color-paper: #FFFCF8;
+  --font-sans: var(--font-manrope), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+}
+
+html { -webkit-text-size-adjust: 100%; font-size: 17px; }
+body { background-color: #E5D8C6; @apply text-charcoal antialiased; }
+h1, h2, h3, .display { font-family: var(--font-display), Georgia, serif; letter-spacing: -0.03em; }
+html[data-text="lg"] { font-size: 20px; }
+html[data-contrast="high"] body { background: #fff; background-image: none; color: #000; }
+html[data-contrast="high"] .card { border-color: #000; box-shadow: none; }
+html[data-contrast="high"] .muted { color: #1a1a1a; }
+
+@utility card { @apply rounded-3xl bg-paper shadow-[0_1px_2px_rgba(26,24,20,0.06),0_8px_24px_rgba(26,24,20,0.05)] border border-charcoal/10; }
+@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-base font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest; }
+@utility btn-primary { @apply btn bg-forest text-white hover:bg-forest-dark; }
+@utility btn-secondary { @apply btn bg-white text-charcoal border border-charcoal/15 hover:bg-beige; }
+@utility btn-ghost { @apply btn text-charcoal hover:bg-charcoal/5; }
+@utility btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+@utility input { @apply w-full rounded-2xl border border-charcoal/15 bg-white px-4 py-3 text-base outline-none transition focus:border-forest focus:ring-4 focus:ring-forest/15; }
+@utility label { @apply mb-1.5 block text-base font-semibold text-charcoal; }
+@utility chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium; }
+@utility h1 { @apply text-4xl font-semibold tracking-tight md:text-5xl; }
+@utility h2 { @apply text-2xl font-semibold tracking-tight; }
+@utility muted { color: #4A4038; }
+@utility link { @apply font-medium text-[#5D6371] underline decoration-[#5D6371]/30 underline-offset-2 hover:decoration-[#5D6371]; }
+
+a:visited { color: currentColor; }
+
+* { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; transition: none !important; } }

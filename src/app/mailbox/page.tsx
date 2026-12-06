@@ -42,7 +42,7 @@ export default async function Page() {
   const h = await headers();
   const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
   const proto = (h.get("x-forwarded-proto") ?? "").split(",")[0].trim() || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-  const origin = host ? `${proto}://${host}` : "https://able-kinda-nam-civic.trycloudflare.com";
+  const origin = host ? `${proto}://${host}` : "https://density-chris-opponent-forest.trycloudflare.com";
   const rows = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, me.email)).orderBy(desc(schema.emailOutbox.id)).limit(40);
   return (
     <div className="space-y-6">
